@@ -3,6 +3,7 @@ import Input from '../components/ui/Input';
 import Button from '../components/ui/Buttons';
 import { useNavigate } from "react-router-dom";
 import dsucceedlearners1 from '../assets/dsucceedlearners-logo.png';
+import { loginApi } from '../api/authApi';
 
 export default function  Login() 
 {   
@@ -21,9 +22,9 @@ export default function  Login()
     setLoading(true);
     setError("");
     try {
-    //   const data = await loginApi({ email, password });
-    //   localStorage.setItem("token", data.token);
-    //   navigate("/dashboard");
+      const data = await loginApi({ email, password });
+      localStorage.setItem("token", data.token);
+      navigate("/dashboard");
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Something went wrong.");
     } finally {
