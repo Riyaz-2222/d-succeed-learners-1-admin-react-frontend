@@ -4,6 +4,7 @@ import Button from '../components/ui/Buttons';
 import { useNavigate } from "react-router-dom";
 import dsucceedlearners1 from '../assets/dsucceedlearners-logo.png';
 import { loginApi } from '../api/authApi';
+import { useAuth } from '../context/AuthContext';
 
 export default function  Login() 
 {   
@@ -13,6 +14,7 @@ export default function  Login()
     const[password, setPassword]= React.useState("");
     const[error, setError]= React.useState("");
     const[loading, setLoading]= React.useState(false);
+    const {setAuth}= useAuth();
 
     const handleLogin = async () => {
     if (!email || !password) {
@@ -23,7 +25,7 @@ export default function  Login()
     setError("");
     try {
       const data = await loginApi({ email, password });
-      localStorage.setItem("token", data.token);
+      setAuth(data);
       navigate("/dashboard");
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Something went wrong.");

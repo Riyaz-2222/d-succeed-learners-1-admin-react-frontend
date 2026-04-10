@@ -1,12 +1,5 @@
-import './App.css'
-import Login from './pages/Login'
-function App() {
+import AppRoutes from './routes/AppRoutes'
 
-  return (
-    <>
-     <Login/>
-    </>
-  )
+export default function App() {
+  return <AppRoutes />
 }
-
-export default App
