@@ -1,222 +1,152 @@
-import { useState } from "react";
-import { createUserApi } from "../api/userApi";
-import type { CreateUserRequest } from "../types/user";
-import Input from "../components/ui/Input";
-import Button from "../components/ui/Buttons";
+import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import { getUsersApi, deleteUserApi } from "../api/usersApi";
+import type { UserDto, UserRole } from "../types/user";
  
-//Types
+// ─── Role display helpers ──────────────────────────────────────────────────────
  
-type FormFields = CreateUserRequest;
-type FormErrors = Partial<Record<keyof FormFields, string>>;
+const ROLE_BADGE: Record<UserRole, string> = {
+  grand_admin: "bg-purple-500/15 text-purple-400 border border-purple-500/25",
+  admin:       "bg-blue-500/15 text-blue-400 border border-blue-500/25",
+  learner:     "bg-emerald-500/15 text-emerald-400 border border-emerald-500/25",
+};
  
-const EMPTY_FORM: FormFields = {
-  fullName: "",
-  email: "",
-  phone: "",
-  role: "learner",
-  password: "",
-  confirmPassword: "",
+const ROLE_LABEL: Record<UserRole, string> = {
+  grand_admin: "Grand Admin",
+  admin:       "Admin",
+  learner:     "Learner",
 };
  
 // Page 
  
 export default function Users() {
-  const [form, setForm]       = useState<FormFields>(EMPTY_FORM);
-  const [errors, setErrors]   = useState<FormErrors>({});
-  const [loading, setLoading] = useState(false);
-  const [success, setSuccess] = useState(false);
-  const [apiError, setApiError] = useState("");
+  const navigate = useNavigate();
+  const [users, setUsers]     = useState<UserDto[]>([]);
+  const [loading, setLoading] = useState(true);
  
-  const handleChange = (
-    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
-  ) => {
-    const { name, value } = e.target;
-    setForm((prev) => ({ ...prev, [name]: value }));
-    setErrors((prev) => ({ ...prev, [name]: "" }));
-    setApiError("");
-    setSuccess(false);
+  // Load users when this page mounts
+  // Because this is now its own route (/users), it always remounts
+  // when you click "Users" in the sidebar — so data always refreshes
+  useEffect(() => {
+    getUsersApi()
+      .then(setUsers)
+      .finally(() => setLoading(false));
+  }, []);
+ 
+  const handleDelete = async (id: string) => {
+    if (!confirm("Are you sure you want to delete this user?")) return;
+    await deleteUserApi(id);
+    setUsers((prev) => prev.filter((u) => u.id !== id));
   };
  
-  const validate = (): boolean => {
-    const e: FormErrors = {};
-    if (!form.fullName.trim())          e.fullName        = "Full name is required.";
-    if (!form.email.trim())             e.email           = "Email is required.";
-    else if (!/\S+@\S+\.\S+/.test(form.email)) e.email   = "Enter a valid email.";
-    if (!form.phone.trim())             e.phone           = "Phone number is required.";
-    else if (!/^\+?[0-9\s\-()]{10,13}$/.test(form.phone)) e.phone= "Enter a valid phone number"
-    if (!form.password)                 e.password        = "Password is required.";
-    else if (form.password.length < 6)  e.password        = "Minimum 6 characters.";
-    if (form.confirmPassword !== form.password) e.confirmPassword = "Passwords do not match.";
-    setErrors(e);
-    return Object.keys(e).length === 0;
-  };
-
-  const handleSubmit = async () => {
-    if (!validate()) return;
-    setLoading(true);
-    setApiError("");
-    try {
-      await createUserApi(form);
-      setSuccess(true);
-      setForm(EMPTY_FORM);
-    } catch (err: unknown) {
-      setApiError(err instanceof Error ? err.message : "Something went wrong.");
-    } finally {
-      setLoading(false);
-    }
-  };
-
   return (
-    <div className="max-w-2xl flex flex-col gap-6">
-      <PageHeader />
+    <div className="flex flex-col gap-5">
  
-      <div className="bg-[#0f2035] border border-white/[0.06] rounded-2xl p-8 flex flex-col gap-6">
+      {/* Page header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="font-syne text-2xl font-bold text-white">Users</h1>
+          <p className="text-sm text-white/40 mt-1">
+            {loading ? "Loading…" : `${users.length} registered users on the platform.`}
+          </p>
+        </div>
+        {/* Clicking this navigates to /users/add — a completely separate route */}
+        <button
+          onClick={() => navigate("/users/add")}
+          className="h-10 px-5 rounded-xl bg-[#1e70c9] text-white text-sm font-semibold hover:bg-[#2480df] active:scale-[0.98] transition-all"
+        >
+          + Add User
+        </button>
+      </div>
  
-        {/* Success banner */}
-        {success && (
-          <div className="flex items-center gap-3 px-4 py-3 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-emerald-400 text-sm">
-            <span className="text-base">✅</span>
-            User registered successfully!
+      {/* Table card */}
+      <div className="bg-[#0f2035] border border-white/[0.06] rounded-2xl overflow-hidden">
+        {loading ? (
+          <div className="flex items-center justify-center py-20 gap-3 text-white/30 text-sm">
+            <div className="w-4 h-4 border-2 border-white/20 border-t-[#5aabff] rounded-full animate-spin" />
+            Loading users…
+          </div>
+        ) : users.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-20 gap-2">
+            <span className="text-3xl">👥</span>
+            <p className="text-white/30 text-sm">No users yet. Click Add User to get started.</p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-white/[0.06]">
+                  {["#", "Name", "Email", "Phone", "Role", "Joined", "Actions"].map((h) => (
+                    <th key={h} className="text-left text-[11px] text-white/30 uppercase tracking-widest px-5 py-3.5 font-medium">
+                      {h}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {users.map((user, index) => (
+                  <tr
+                    key={user.id}
+                    className={`border-b border-white/[0.04] hover:bg-white/[0.02] transition-colors
+                      ${index === users.length - 1 ? "border-0" : ""}`}
+                  >
+                    {/* Index number */}
+                    <td className="px-5 py-4 text-white/25 text-xs w-10">
+                      {index + 1}
+                    </td>
+ 
+                    {/* Name + initials avatar */}
+                    <td className="px-5 py-4">
+                      <div className="flex items-center gap-3">
+                        <div className="w-8 h-8 rounded-full bg-[#1e70c9]/20 border border-[#1e70c9]/30 flex items-center justify-center shrink-0">
+                          <span className="text-[11px] font-bold text-[#5aabff]">
+                            {user.fullName.split(" ").map((n) => n[0]).join("").toUpperCase().slice(0, 2)}
+                          </span>
+                        </div>
+                        <span className="text-white/80 font-medium">{user.fullName}</span>
+                      </div>
+                    </td>
+ 
+                    <td className="px-5 py-4 text-white/50">{user.email}</td>
+                    <td className="px-5 py-4 text-white/50">{user.phone}</td>
+ 
+                    {/* Role badge */}
+                    <td className="px-5 py-4">
+                      <span className={`px-2.5 py-1 rounded-lg text-[11px] font-medium ${ROLE_BADGE[user.role]}`}>
+                        {ROLE_LABEL[user.role]}
+                      </span>
+                    </td>
+ 
+                    <td className="px-5 py-4 text-white/35 text-xs">
+                      {new Date(user.createdAt).toLocaleDateString("en-IN", {
+                        day: "numeric", month: "short", year: "numeric",
+                      })}
+                    </td>
+ 
+                    {/* Actions */}
+                    <td className="px-5 py-4">
+                      <div className="flex items-center gap-2">
+                        <button
+                          onClick={() => navigate(`/users/${user.id}/edit`)}
+                          className="px-3 py-1.5 rounded-lg text-xs text-[#5aabff] bg-[#1e70c9]/10 border border-[#1e70c9]/20 hover:bg-[#1e70c9]/20 transition-colors"
+                        >
+                          Edit
+                        </button>
+                        <button
+                          onClick={() => handleDelete(user.id)}
+                          className="px-3 py-1.5 rounded-lg text-xs text-red-400 bg-red-500/10 border border-red-500/20 hover:bg-red-500/20 transition-colors"
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         )}
- 
-        {/* API error banner */}
-        {apiError && (
-          <div className="flex items-center gap-3 px-4 py-3 rounded-xl bg-red-500/10 border border-red-500/25 text-red-400 text-sm">
-            <span className="text-base">⚠️</span>
-            {apiError}
-          </div>
-        )}
- 
-        {/* Row 1 */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <Field label="Full Name" required>
-            <Input
-              name="fullName"
-              placeholder="e.g. Ravi Kumar"
-              value={form.fullName}
-              icon="👤"
-              onChange={handleChange}
-              error={errors.fullName}
-            />
-          </Field>
- 
-          <Field label="Email Address" required>
-            <Input
-              name="email"
-              type="email"
-              placeholder="e.g. ravi@example.com"
-              value={form.email}
-              icon="✉"
-              onChange={handleChange}
-              error={errors.email}
-            />
-          </Field>
-        </div>
- 
-        {/* Row 2 */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <Field label="Phone Number" required>
-            <Input
-              name="phone"
-              type="tel"
-              placeholder="e.g. +91 98765 43210"
-              value={form.phone}
-              icon="📞"
-              onChange={handleChange}
-              error={errors.phone}
-            />
-          </Field>
- 
-          <Field label="Role" required>
-            <select
-              name="role"
-              value={form.role}
-              onChange={handleChange}
-              className="w-full h-11 rounded-xl bg-white/5 border border-white/10 text-white text-sm px-4 focus:outline-none focus:border-[#1e70c9] transition-colors appearance-none cursor-pointer"
-            >
-              <option value="learner"    className="bg-[#0f2035]">Learner</option>
-              <option value="instructor" className="bg-[#0f2035]">Instructor</option>
-              <option value="admin"      className="bg-[#0f2035]">Admin</option>
-            </select>
-            {errors.role && <p className="text-xs text-red-400 mt-1">{errors.role}</p>}
-          </Field>
-        </div>
- 
-        {/* Row 3 */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <Field label="Password" required>
-            <Input
-              name="password"
-              type="password"
-              placeholder="Min. 6 characters"
-              value={form.password}
-              icon="🔒"
-              onChange={handleChange}
-              error={errors.password}
-            />
-          </Field>
- 
-          <Field label="Confirm Password" required>
-            <Input
-              name="confirmPassword"
-              type="password"
-              placeholder="Repeat password"
-              value={form.confirmPassword}
-              icon="🔒"
-              onChange={handleChange}
-              error={errors.confirmPassword}
-            />
-          </Field>
-        </div>
- 
-        {/* Actions */}
-        <div className="flex items-center gap-3 pt-2 border-t border-white/[0.06]">
-          <Button fullWidth loading={loading} onClick={handleSubmit}>
-            Register User
-          </Button>
-          <Button
-            variant="ghost"
-            fullWidth
-            onClick={() => { setForm(EMPTY_FORM); setErrors({}); setSuccess(false); }}
-          >
-            Clear Form
-          </Button>
-        </div>
- 
       </div>
     </div>
   );
 }
- 
-// ─── Helper components ────────────────────────────────────────────────────────
- 
-function PageHeader() {
-  return (
-    <div>
-      <h1 className="font-syne text-2xl font-bold text-white">User Registration</h1>
-      <p className="text-sm text-white/40 mt-1">Add a new user to the Succeed Learners platform.</p>
-    </div>
-  );
-}
- 
-function Field({
-  label,
-  required,
-  children,
-}: {
-  label: string;
-  required?: boolean;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="flex flex-col gap-1.5">
-      <label className="text-xs text-white/50 tracking-wide">
-        {label}
-        {required && <span className="text-[#5aabff] ml-0.5">*</span>}
-      </label>
-      {children}
-    </div>
-  );
-}
- 

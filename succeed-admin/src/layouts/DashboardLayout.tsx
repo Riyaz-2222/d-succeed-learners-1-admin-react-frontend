@@ -5,7 +5,7 @@ import Sidebar from "../components/Sidebar";
 import Footer from "../components/Footer";
 
 export default function DashboardLayout() {
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState<boolean>(false);
 
   return (
     <div className="min-h-screen bg-[#0b1929] flex flex-col font-sans">

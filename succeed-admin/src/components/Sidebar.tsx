@@ -3,7 +3,7 @@ import type { NavItem } from "../types/navItem";
 import dsucceedlogo from "../assets/dsucceedlearners-logo.png";
 const NAV_ITEMS: NavItem[] = [
   { label: "Dashboard",         path: "/dashboard",  icon: "⊞" },
-  { label: "User Registration", path: "/users",       icon: "👥" },
+  { label: "Users", path: "/users",       icon: "👥" },
   { label: "Courses",           path: "/courses",     icon: "📚" },
   { label: "Certificates",      path: "/certificates",icon: "🎓" },
   { label: "Reports",           path: "/reports",     icon: "📊" },
@@ -13,7 +13,7 @@ const NAV_ITEMS: NavItem[] = [
 interface SidebarProps {
   collapsed: boolean;
 }
- 
+ // destructuring — { collapsed } pulls it straight out of the props object
 export default function Sidebar({ collapsed }: SidebarProps) {
   return (
     <aside

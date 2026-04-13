@@ -1,10 +1,19 @@
+export type UserRole = "grand_admin" | "admin" | "learner";
+ 
 export interface CreateUserRequest {
   fullName: string;
   email: string;
   phone: string;
-  role: "admin" | "instructor" | "learner";
+  role: UserRole;
   password: string;
   confirmPassword: string;
+}
+ 
+export interface UpdateUserRequest {
+  fullName: string;
+  email: string;
+  phone: string;
+  role: UserRole;
 }
  
 export interface UserDto {
@@ -12,7 +21,6 @@ export interface UserDto {
   fullName: string;
   email: string;
   phone: string;
-  role: string;
+  role: UserRole;
   createdAt: string;
 }
- 
